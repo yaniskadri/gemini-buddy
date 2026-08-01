@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Buddy",
+  "version": "0.1.0",
+  "description": "Shows Gemini's reasoning/thinking process live in the UI, similar to Claude's extended thinking panel.",
+  "host_permissions": ["https://gemini.google.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["gemini-thought-parser.js", "inject.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_start"
+    }
+  ]
+}
