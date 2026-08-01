@@ -117,7 +117,7 @@ body[class*="dark"] .gemini-thoughts-inline {
 
 .gemini-thoughts-title {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--gt-text-primary);
   line-height: 1.45;
   word-break: break-word;
@@ -290,7 +290,7 @@ body[class*="dark"] .gemini-thoughts-inline {
   padding: 8px 18px;
   font-family: "Google Sans Flex", "Google Sans", "Helvetica Neue", sans-serif;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(11, 87, 208, 0.35);
   transition: background 0.15s ease, transform 0.15s ease;
