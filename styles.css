@@ -20,6 +20,7 @@
   border: 1px solid var(--gt-border);
   border-radius: 12px;
   font-family: "Google Sans Flex", "Google Sans", "Helvetica Neue", sans-serif;
+  font-size: 13.5px;
   color: var(--gt-text-secondary);
   overflow: visible;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -122,6 +123,13 @@ body[class*="dark"] .gemini-thoughts-inline {
   word-break: break-word;
 }
 
+.gemini-thoughts-title .gt-inline-code {
+  font-size: 11.5px !important;
+  padding: 1px 5px !important;
+  vertical-align: baseline;
+  font-weight: 400;
+}
+
 .gemini-thoughts-chevron {
   font-size: 10px;
   color: var(--gt-text-muted);
@@ -137,6 +145,16 @@ body[class*="dark"] .gemini-thoughts-inline {
   border-top: 1px solid var(--gt-border);
   margin-top: -1px;
 }
+.gemini-thoughts-body p,
+.gemini-step-content p {
+  font-size: 13px;       /* Keeps reading text compact */
+  line-height: 1.55;     /* Clean, readable spacing */
+  margin: 0 0 8px 0;     /* Tightens spacing between paragraphs */
+}
+
+.gemini-step-content .gt-md-h2 { font-size: 15px; font-weight: 600; }
+.gemini-step-content .gt-md-h3 { font-size: 14px; font-weight: 600; }
+.gemini-step-content .gt-md-h4 { font-size: 13px; font-weight: 600; }
 
 .gemini-thoughts-body.collapsed {
   display: none;
@@ -283,6 +301,11 @@ body[class*="dark"] .gemini-thoughts-inline {
   transform: translateX(-50%) translateY(-2px);
 }
 
+.gemini-thoughts-spinner.done {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Style for interrupted or aborted thinking spinners */
 .gemini-thoughts-spinner.done.interrupted {
   border-color: #e52592;
@@ -294,6 +317,29 @@ body[class*="dark"] .gemini-thoughts-inline {
     border-color: #ff8bcb;
     background: radial-gradient(circle, #ff8bcb 40%, transparent 45%);
   }
+}
+
+/* Force consistent font-family and sizing across all expanded thinking content */
+.gemini-thoughts-body,
+.gemini-thoughts-body *,
+.gemini-step-content,
+.gemini-step-content * {
+  font-family: "Google Sans Flex", "Google Sans", "Helvetica Neue", sans-serif !important;
+}
+
+/* Ensure body paragraphs match the exact font size of the header title */
+.gemini-thoughts-body p,
+.gemini-step-content p,
+.gemini-step-title {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+
+/* Keep code blocks monospace so they don't inherit Google Sans */
+.gt-code-block,
+.gt-code-block *,
+.gt-inline-code {
+  font-family: "Roboto Mono", monospace !important;
 }
 
 

@@ -1,9 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "Gemini Buddy",
+  "name": "Gemini UNLOCKED",
   "version": "0.1.0",
-  "description": "Shows Gemini's reasoning/thinking process live in the UI, similar to Claude's extended thinking panel.",
+  "description": "Shows Gemini's reasoning steps while they happen ! (and more features soon to come)",
   "host_permissions": ["https://gemini.google.com/*"],
+  "icons": {
+    "16": "images/icon100.png",
+    "48": "images/icon100.png",
+    "128": "images/icon100.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "images/icon100.png",
+      "32": "images/icon100.png"
+    },
+    "default_title": "Gemini UNLOCKED"
+  },
   "content_scripts": [
     {
       "matches": ["https://gemini.google.com/*"],

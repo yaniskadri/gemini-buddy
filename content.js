@@ -1,4 +1,5 @@
 /**
+ * Gemini UNLOCKED
  * Runs in the normal isolated content-script world.
  * Receives parsed thought/title/answer events via postMessage from inject.js.
  * Injects a native-feeling accordion with smart header toggling, foldable sub-steps,
@@ -17,8 +18,35 @@ function hasActualThoughts(payload) {
   return rawText.length > 0;
 }
 
+// Renders inline markdown (code, bold, italic, inline math) without block tags (<p>, <pre>)
+function renderInlineMarkdown(text) {
+  const safe = safeText(text, "").trim();
+  if (!safe) return "";
 
- function updateHeaderDisplay(el, textSnippet, currentStepTitle) {
+  // 1. Escape HTML characters
+  let escaped = safe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  // 2. Flatten newlines so the snippet stays on one continuous line
+  escaped = escaped.replace(/\n+/g, " ");
+
+  // 3. Render Inline Code (`...`)
+  escaped = escaped.replace(/`([^`]+)`/g, '<code class="gt-inline-code">$1</code>');
+
+  // 4. Render Inline Math ($...$)
+  escaped = escaped.replace(/\$(.+?)\$/g, '<span class="gt-math-inline">$1</span>');
+
+  // 5. Render Bold and Italic
+  escaped = escaped
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>");
+
+  return escaped;
+}
+
+function updateHeaderDisplay(el, textSnippet, currentStepTitle) {
   const titleEl = el.querySelector(".gemini-thoughts-title");
   const body = el.querySelector(".gemini-thoughts-body");
   if (!titleEl || !body) return;
@@ -36,12 +64,12 @@ function hasActualThoughts(payload) {
   const isDone = el.classList.contains("is-done");
 
   if (isExpanded) {
-    // Requirement 4: Show current step title while thinking, "Hide thinking" when done
-    titleEl.textContent = isDone ? "Hide thinking" : stepTitle;
+    // Show current step title while thinking, "Hide thinking" when done
+    titleEl.innerHTML = isDone ? "Hide thinking" : renderInlineMarkdown(stepTitle);
   } else if (isDone) {
-    titleEl.textContent = "Show thinking";
+    titleEl.innerHTML = "Show thinking";
   } else {
-    titleEl.textContent = snippet;
+    titleEl.innerHTML = renderInlineMarkdown(snippet);
   }
 }
 
@@ -87,9 +115,10 @@ function finalizeThoughtBox(el, { interrupted = false } = {}) {
     window.removeEventListener("resize", el._updateSticky);
     delete el._updateSticky;
   }
-  if (el._scrollState) {
-    delete el._scrollState;
-  }
+  
+  // FIX: Do NOT delete el._scrollState here. 
+  // It is still required for user interaction (expanding/collapsing) after completion.
+
   if (el._resizeObserver) {
     el._resizeObserver.disconnect();
     delete el._resizeObserver;
@@ -281,6 +310,7 @@ function createInlineThinkingElement() {
 
   // Scroll to bottom when clicking "↓ New thoughts"
   newBtn.addEventListener("click", () => {
+    
     container._scrollState.isFollowing = true;
     container._scrollState.hasUnread = false;
     newBtn.style.display = "none";
@@ -308,6 +338,11 @@ function createInlineThinkingElement() {
 header.addEventListener("click", () => {
     // 1. Check if the top of the container has scrolled above the top of the viewport.
     // getBoundingClientRect().top is viewport-relative and works on ANY scroll container.
+    container._scrollState = container._scrollState || {
+      isFollowing: true,
+      savedScrollY: null,
+      hasUnread: false
+    };
     const isAboveViewport = container.getBoundingClientRect().top < 0;
 
     const isCollapsed = body.classList.toggle("collapsed");
@@ -433,36 +468,32 @@ header.addEventListener("click", () => {
   if (!body) return;
 
   let latestThoughtText = "";
-  let latestStepHeading = "Thinking...";
+  let latestStepHeading = "...";
+// In handleThoughtUpdate — Replace your latestThoughtText assignment with this:
+if (payload.thoughtSteps && payload.thoughtSteps.length > 0) {
+  const latestStep = payload.thoughtSteps[payload.thoughtSteps.length - 1];
+  const latestBody = safeText(latestStep.body || latestStep.rawMarkdown, "").trim();
+  
+  latestStepHeading = safeText(latestStep.heading, `Step ${payload.thoughtSteps.length}`);
+  // Keep backticks and formatting so renderInlineMarkdown can parse them:
+  latestThoughtText = latestBody.replace(/\n+/g, " ").trim() || latestStepHeading;
 
-  if (payload.thoughtSteps && payload.thoughtSteps.length > 0) {
-    const latestStep = payload.thoughtSteps[payload.thoughtSteps.length - 1];
-    const latestBody = safeText(latestStep.body || latestStep.rawMarkdown, "").trim();
-    
-    latestStepHeading = safeText(latestStep.heading, `Step ${payload.thoughtSteps.length}`);
-    latestThoughtText = latestBody
-      .replace(/\*\*(.+?)\*\*/g, "$1")
-      .replace(/^#+\s*/gm, "")
-      .replace(/\n+/g, " ")
-      .trim() || latestStepHeading;
+  renderThoughtStepsDOM(body, payload.thoughtSteps);
+} else {
+  const contentToRender = safeText(
+    payload.thoughtsMarkdown || payload.text || payload.content,
+    ""
+  );
+  
+  const cleanLine = contentToRender
+    .split("\n")
+    .filter((l) => l.trim().length)[0] || "";
+  
+  latestThoughtText = cleanLine;
+  latestStepHeading = cleanLine || "Thinking...";
+  body.innerHTML = renderRichText(contentToRender);
+}
 
-    renderThoughtStepsDOM(body, payload.thoughtSteps);
-  } else {
-    const contentToRender = safeText(
-      payload.thoughtsMarkdown || payload.text || payload.content,
-      ""
-    );
-    
-    const cleanLine = contentToRender
-      .replace(/\*\*(.+?)\*\*/g, "$1")
-      .replace(/^#+\s*/gm, "")
-      .split("\n")
-      .filter((l) => l.trim().length)[0] || "";
-    
-    latestThoughtText = cleanLine;
-    latestStepHeading = cleanLine || "Thinking...";
-    body.innerHTML = renderRichText(contentToRender);
-  }
 
   if (!latestThoughtText) return;
 
@@ -470,17 +501,21 @@ header.addEventListener("click", () => {
   updateHeaderDisplay(el, latestThoughtText, latestStepHeading);
 
   if (!body.classList.contains("collapsed")) {
-    const scrollState = el._scrollState || { isFollowing: true };
+    el._scrollState = el._scrollState || {
+      isFollowing: true,
+      savedScrollY: null,
+      hasUnread: false
+    };
     const newBtn = el.querySelector(".gemini-thoughts-new-btn");
 
-    if (scrollState.isFollowing) {
+    if (el._scrollState.isFollowing) {
       window.scrollTo({
         top: document.documentElement.scrollHeight,
         behavior: "smooth"
       });
       if (newBtn) newBtn.style.display = "none";
     } else {
-      scrollState.hasUnread = true;
+      el._scrollState.hasUnread = true;
       if (newBtn && el.classList.contains("is-thinking")) {
         newBtn.style.display = "block";
       }
@@ -535,4 +570,3 @@ header.addEventListener("click", () => {
 
 
 })();
-
